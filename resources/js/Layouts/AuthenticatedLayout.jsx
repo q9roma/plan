@@ -1,8 +1,7 @@
 import ApplicationLogo from '@/Components/ApplicationLogo';
 import { FlashMessages } from '@/Components/FlashMessages';
 import { Toaster } from '@/Components/ui/sonner';
-import { Avatar, AvatarFallback } from '@/Components/ui/avatar';
-import { Badge } from '@/Components/ui/badge';
+import { Avatar, AvatarFallback, AvatarImage } from '@/Components/ui/avatar';
 import { Button } from '@/Components/ui/button';
 import {
     DropdownMenu, DropdownMenuContent, DropdownMenuItem,
@@ -13,23 +12,30 @@ import {
 } from '@/Components/ui/popover';
 import {
     Sidebar, SidebarContent, SidebarFooter, SidebarGroup,
-    SidebarGroupContent, SidebarHeader, SidebarInset, SidebarMenu,
+    SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu,
     SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail,
     SidebarSeparator, SidebarTrigger,
 } from '@/Components/ui/sidebar';
 import { Separator } from '@/Components/ui/separator';
 import { Link, router, usePage } from '@inertiajs/react';
-import { Bell, CalendarDays, CalendarHeart, Check, ChevronsUpDown, LogOut, Plus, Settings, User } from 'lucide-react';
+import { Bell, BookOpen, CalendarDays, CalendarHeart, Check, ChevronsUpDown, LogOut, NotebookPen, Plus, Settings, User as UserIcon, Vault } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 function getInitials(name) {
     return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
 }
 
+function isPersonalSpace() {
+    try {
+        return route().current('personal.*');
+    } catch {
+        return false;
+    }
+}
+
 function TeamSwitcher() {
     const { currentTeam, teams } = usePage().props;
-
-    if (!currentTeam) return null;
+    const personal = isPersonalSpace();
 
     return (
         <SidebarMenu>
@@ -38,20 +44,37 @@ function TeamSwitcher() {
                     <DropdownMenuTrigger asChild>
                         <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
                             <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                                <ApplicationLogo className="size-4" />
+                                {personal
+                                    ? <UserIcon className="size-4" />
+                                    : <ApplicationLogo className="size-4" />
+                                }
                             </div>
                             <div className="grid flex-1 text-left text-sm leading-tight">
-                                <span className="truncate font-semibold">{currentTeam.name}</span>
-                                <span className="truncate text-xs text-sidebar-foreground/60">Команда</span>
+                                <span className="truncate font-semibold">
+                                    {personal ? 'Личное' : (currentTeam?.name ?? 'Нет команды')}
+                                </span>
+                                <span className="truncate text-xs text-sidebar-foreground/60">
+                                    {personal ? 'Пространство' : 'Команда'}
+                                </span>
                             </div>
                             <ChevronsUpDown className="ml-auto size-4" />
                         </SidebarMenuButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg" side="bottom" align="start" sideOffset={4}>
+                        <DropdownMenuItem className="gap-2" onClick={() => {
+                            if (!personal) router.visit(route('personal.notes'));
+                        }}>
+                            <div className="flex size-6 items-center justify-center rounded-sm border text-xs">
+                                <UserIcon className="size-3.5" />
+                            </div>
+                            <span className="flex-1">Личное</span>
+                            {personal && <Check className="size-4" />}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
                         <DropdownMenuLabel className="text-xs text-muted-foreground">Команды</DropdownMenuLabel>
-                        {teams.map(team => (
+                        {(teams ?? []).map(team => (
                             <DropdownMenuItem key={team.id} className="gap-2" onClick={() => {
-                                if (team.id !== currentTeam.id) {
+                                if (personal || team.id !== currentTeam?.id) {
                                     router.post(route('teams.switch', team.id));
                                 }
                             }}>
@@ -59,7 +82,7 @@ function TeamSwitcher() {
                                     {team.name[0]?.toUpperCase()}
                                 </div>
                                 <span className="flex-1 truncate">{team.name}</span>
-                                {team.id === currentTeam.id && <Check className="size-4" />}
+                                {!personal && team.id === currentTeam?.id && <Check className="size-4" />}
                             </DropdownMenuItem>
                         ))}
                         <DropdownMenuSeparator />
@@ -76,10 +99,87 @@ function TeamSwitcher() {
     );
 }
 
-function AppSidebar() {
-    const { auth, teamRole } = usePage().props;
-    const user = auth.user;
+function PersonalNav() {
+    return (
+        <SidebarGroup>
+            <SidebarGroupLabel>Личное пространство</SidebarGroupLabel>
+            <SidebarGroupContent>
+                <SidebarMenu>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton asChild isActive={route().current('personal.notes') && !route().current('personal.notes.show')} tooltip="Заметки">
+                            <Link href={route('personal.notes')}>
+                                <NotebookPen />
+                                <span>Заметки</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                </SidebarMenu>
+            </SidebarGroupContent>
+        </SidebarGroup>
+    );
+}
+
+function TeamNav() {
+    const { teamRole } = usePage().props;
     const isAdmin = teamRole === 'admin';
+
+    return (
+        <>
+            <SidebarGroup>
+                <SidebarGroupContent>
+                    <SidebarMenu>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton asChild isActive={route().current('dashboard')} tooltip="Календарь">
+                                <Link href={route('dashboard')}>
+                                    <CalendarDays />
+                                    <span>Календарь</span>
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton asChild isActive={route().current('stashes.*')} tooltip="Тайники">
+                                <Link href={route('stashes.index')}>
+                                    <Vault />
+                                    <span>Тайники</span>
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </SidebarMenu>
+                </SidebarGroupContent>
+            </SidebarGroup>
+            {isAdmin && (
+                <SidebarGroup>
+                    <SidebarGroupLabel>Управление</SidebarGroupLabel>
+                    <SidebarGroupContent>
+                        <SidebarMenu>
+                            <SidebarMenuItem>
+                                <SidebarMenuButton asChild isActive={route().current('teams.settings')} tooltip="Настройки команды">
+                                    <Link href={route('teams.settings')}>
+                                        <Settings />
+                                        <span>Команда</span>
+                                    </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                            <SidebarMenuItem>
+                                <SidebarMenuButton asChild isActive={route().current('holidays.*')} tooltip="Праздники">
+                                    <Link href={route('holidays.index')}>
+                                        <CalendarHeart />
+                                        <span>Праздники</span>
+                                    </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                        </SidebarMenu>
+                    </SidebarGroupContent>
+                </SidebarGroup>
+            )}
+        </>
+    );
+}
+
+function AppSidebar() {
+    const { auth } = usePage().props;
+    const user = auth.user;
+    const personal = isPersonalSpace();
 
     return (
         <Sidebar collapsible="icon">
@@ -90,40 +190,7 @@ function AppSidebar() {
             <SidebarSeparator />
 
             <SidebarContent>
-                <SidebarGroup>
-                    <SidebarGroupContent>
-                        <SidebarMenu>
-                            <SidebarMenuItem>
-                                <SidebarMenuButton asChild isActive={route().current('dashboard')} tooltip="Календарь">
-                                    <Link href={route('dashboard')}>
-                                        <CalendarDays />
-                                        <span>Календарь</span>
-                                    </Link>
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
-                            {isAdmin && (
-                                <SidebarMenuItem>
-                                    <SidebarMenuButton asChild isActive={route().current('teams.settings')} tooltip="Настройки команды">
-                                        <Link href={route('teams.settings')}>
-                                            <Settings />
-                                            <span>Команда</span>
-                                        </Link>
-                                    </SidebarMenuButton>
-                                </SidebarMenuItem>
-                            )}
-                            {isAdmin && (
-                                <SidebarMenuItem>
-                                    <SidebarMenuButton asChild isActive={route().current('holidays.*')} tooltip="Рабочий календарь">
-                                        <Link href={route('holidays.index')}>
-                                            <CalendarHeart />
-                                            <span>Праздники</span>
-                                        </Link>
-                                    </SidebarMenuButton>
-                                </SidebarMenuItem>
-                            )}
-                        </SidebarMenu>
-                    </SidebarGroupContent>
-                </SidebarGroup>
+                {personal ? <PersonalNav /> : <TeamNav />}
             </SidebarContent>
 
             <SidebarFooter>
@@ -133,6 +200,7 @@ function AppSidebar() {
                             <DropdownMenuTrigger asChild>
                                 <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
                                     <Avatar className="size-8 rounded-lg">
+                                        {user.avatar_url && <AvatarImage src={user.avatar_url} alt={user.name} />}
                                         <AvatarFallback className="rounded-lg text-xs">{getInitials(user.name)}</AvatarFallback>
                                     </Avatar>
                                     <div className="grid flex-1 text-left text-sm leading-tight">
@@ -146,6 +214,7 @@ function AppSidebar() {
                                 <DropdownMenuLabel className="p-0 font-normal">
                                     <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                                         <Avatar className="size-8 rounded-lg">
+                                            {user.avatar_url && <AvatarImage src={user.avatar_url} alt={user.name} />}
                                             <AvatarFallback className="rounded-lg text-xs">{getInitials(user.name)}</AvatarFallback>
                                         </Avatar>
                                         <div className="grid flex-1 text-left text-sm leading-tight">
@@ -157,7 +226,7 @@ function AppSidebar() {
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem asChild>
                                     <Link href={route('profile.edit')} className="gap-2">
-                                        <User className="size-4" />
+                                        <UserIcon className="size-4" />
                                         Профиль
                                     </Link>
                                 </DropdownMenuItem>
@@ -214,7 +283,9 @@ function NotificationBell() {
         if (open) loadNotifications();
     }, [open]);
 
-    return (
+    const personal = isPersonalSpace();
+
+    return personal ? null : (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
                 <Button variant="ghost" size="icon" className="relative h-8 w-8">
@@ -268,7 +339,7 @@ export default function AuthenticatedLayout({ header, children }) {
                     )}
                     <NotificationBell />
                 </header>
-                <main className="flex-1">{children}</main>
+                <div className="flex-1">{children}</div>
             </SidebarInset>
             <Toaster position="top-right" />
             <FlashMessages />

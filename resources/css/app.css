@@ -73,3 +73,33 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* BlockNote uses padding-inline: 54px natively for side-menu space.
+   We only remove top padding for seamless layout with elements above. */
+.bn-editor {
+    padding-top: 0 !important;
+}
+
+/* BlockNote custom blocks: stretch to full editor width */
+[data-content-type="bookmark"],
+[data-content-type="embed"] {
+    width: 100%;
+}
+
+[data-content-type="bookmark"] > .bn-inline-content,
+[data-content-type="embed"] > .bn-inline-content,
+[data-content-type="bookmark"] > div,
+[data-content-type="embed"] > div {
+    width: 100%;
+}
+
+/* Ensure BlockNote block group fills width for custom blocks */
+.bn-block-content[data-content-type="bookmark"],
+.bn-block-content[data-content-type="embed"] {
+    width: 100%;
+}
+
+.bn-block-content[data-content-type="bookmark"] > div,
+.bn-block-content[data-content-type="embed"] > div {
+    width: 100%;
+}

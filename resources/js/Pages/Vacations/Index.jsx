@@ -4,7 +4,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Card } from '@/Components/ui/card';
 import { Separator } from '@/Components/ui/separator';
-import { Avatar, AvatarFallback } from '@/Components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/Components/ui/avatar';
 import {
     Dialog, DialogContent, DialogDescription,
     DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose,
@@ -354,6 +354,7 @@ function MonthBlock({ monthNum, year, users, vacations, holidays, isCurrentMonth
                     <div key={user.id} className="flex border-b border-border/30 hover:bg-muted/10" style={{ height: 36 }}>
                         <div className="w-[140px] shrink-0 px-2 flex items-center gap-1.5 border-r bg-card sm:w-[180px] sm:px-3 sm:gap-2">
                             <Avatar className="h-5 w-5 shrink-0 sm:h-6 sm:w-6">
+                                {user.avatar_url && <AvatarImage src={user.avatar_url} alt={user.name} />}
                                 <AvatarFallback className="text-[9px] sm:text-[10px]">{getInitials(user.name)}</AvatarFallback>
                             </Avatar>
                             <span className="truncate text-xs font-medium sm:text-sm">{user.name}</span>
@@ -431,6 +432,7 @@ function VacationTable({ vacations, auth, teamRole, onEditVacation }) {
                                 <td className="px-4 py-2">
                                     <div className="flex items-center gap-2">
                                         <Avatar className="h-6 w-6">
+                                            {v.user?.avatar_url && <AvatarImage src={v.user.avatar_url} alt={v.user.name} />}
                                             <AvatarFallback className="text-[10px]">{getInitials(v.user?.name || '?')}</AvatarFallback>
                                         </Avatar>
                                         <span className="font-medium">{v.user?.name}</span>

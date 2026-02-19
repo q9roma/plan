@@ -25,7 +25,7 @@ class VacationController extends Controller
         $start = Carbon::createFromDate($year, $month, 1)->startOfMonth();
         $end = $start->copy()->addMonth()->endOfMonth();
 
-        $vacations = Vacation::with('user:id,name')
+        $vacations = Vacation::with(['user' => fn ($q) => $q->select('id', 'name')->with('media')])
             ->where('team_id', $teamId)
             ->where('start_date', '<=', $end->toDateString())
             ->where('end_date', '>=', $start->toDateString())
@@ -33,6 +33,7 @@ class VacationController extends Controller
 
         $users = $user->currentTeam->members()
             ->select('users.id', 'users.name')
+            ->with('media')
             ->orderBy('users.name')
             ->get();
 
